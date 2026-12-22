@@ -16,13 +16,19 @@ MAREA is a modified version of an existing open-source project, which provides t
 
 *The in-game panels, shown with sample data.*
 
-**There are no game files here, and no ready-made programs.** You need your own copy of the game, and you build MAREA yourself with the steps below. MAREA is independent of the game's developer and publisher.
+**There are no game files here.** You need your own copy of the game. MAREA is independent of the game's developer and publisher.
+
+## Download
+
+Get `MAREA-Setup.exe` from [Releases](https://github.com/tryhardxabiolo203-png/marea/releases/latest) and open it. Then choose your game folder in MAREA and, if you want, import a save. You do not need the source code or the build steps below.
+
+The installer is not signed, so Windows may show a warning. If you prefer not to trust it, build MAREA yourself.
 
 ## What you need
 
 - Windows 10 or 11, 64-bit, and a CPU with AVX2.
 - NVIDIA RTX, or AMD Radeon RX 6000 or newer (experimental), with 8 GB of VRAM or more.
-- About 20 GB of free disk space for the tools and the build.
+- To build it: about 20 GB of free disk space for the tools and the build.
 
 ## Build it
 
