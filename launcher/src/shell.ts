@@ -1,3 +1,4 @@
+import { markGlyph } from './brand.ts'
 import { parents } from './pages/settings/sections'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
@@ -103,7 +104,7 @@ function scheduleSplashDismiss(): void {
     return
   }
   if (splashStartedAt === null) return
-  // Dissolve as soon as Dawn's 483ms animation completes (no extra hold).
+  // Dissolve as soon as the 483ms splash completes (no extra hold).
   const remaining = Math.max(0, 490 - (performance.now() - splashStartedAt))
   window.setTimeout(dismissSplashNow, remaining)
 }
@@ -152,7 +153,7 @@ function getTopbarSubtitle(): string {
     case 'Mods':
       return t('Changes apply the next time you play.')
     case 'Saves':
-      return t('VODKA backs up your saves before every import or update.')
+      return t('MAREA backs up your saves before every import or update.')
     case 'Logs':
       return ''
   }
@@ -403,6 +404,7 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
 }
 
 const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System']
+const navIcons: Partial<Record<Tab, string>> = { Settings: icons.settings, Saves: icons.folder, Mods: icons.mods, System: icons.runtimes }
 const subTabs: Partial<Record<Tab, string[]>> = {
   System: ['Health', 'Runtimes', 'Logs'],
 }
@@ -977,7 +979,7 @@ function mountShell(): void {
   listenForClose()
   window.addEventListener('resize', fitShell)
   void document.fonts.ready.then(fitShell)
-  const brandMark = `<svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="588 545 360 363" width="30" height="30" aria-hidden="true" data-tauri-drag-region><g class="mark" fill="var(--accent, #ff7412)"><mask id="dawn-brand-cut" maskUnits="userSpaceOnUse" x="588" y="545" width="360" height="363"><rect x="588" y="545" width="360" height="363" fill="white"/><path fill="black" class="ink" d="M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z"/></mask><path mask="url(#dawn-brand-cut)" d="M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z"/></g></svg>`
+  const brandMark = `<svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="588 545 360 363" width="40" height="40" aria-hidden="true" data-tauri-drag-region><defs><linearGradient id="brand-neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--neon)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><path fill="url(#brand-neon)" d="${markGlyph}"/></svg>`
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
       <div class="titlebar" data-tauri-drag-region>
@@ -989,25 +991,15 @@ function mountShell(): void {
       </div>
 
       <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>VODKA</b></div>
+        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>MAREA</b></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(id)}
+            aria-selected="${id === primaryTab()}">${navIcons[id]}<span>${tx(id)}</span>
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>
         <div class="grow" data-tauri-drag-region></div>
-        <div class="rail-links">
-          <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" aria-label="${tx('Join Fluxer')}" title="${tx('Join the VODKA server on Fluxer')}">
-            <span class="rail-link-icon">${icons.fluxer}</span>
-            <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
-          </button>
-          <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" aria-label="${tx('Support VODKA')}" title="${tx('Support VODKA on Ko-fi')}">
-            <span class="rail-link-icon">${icons.kofi}</span>
-            <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-          </button>
-        </div>
       </header>
       <div id="section-tabs" class="tabs" hidden></div>
       <main class="canvas" id="canvas">
@@ -1042,9 +1034,10 @@ function mountShell(): void {
     setPlayWhenDone((event.target as HTMLInputElement).checked)
     updateChrome()
   }
-  const menu = el('update-menu')!
-  menu.addEventListener('beforetoggle', drawUpdateUi)
-  menu.addEventListener('toggle', event => {
+  // Absent when updates are off: the version is then plain text.
+  const menu = el('update-menu')
+  menu?.addEventListener('beforetoggle', drawUpdateUi)
+  menu?.addEventListener('toggle', event => {
     positionUpdateMenu()
     // Opening the version menu is the check. Known updates are offered at once.
     if ((event as ToggleEvent).newState === 'open' && !state.updateInfo?.updateAvailable) void checkForUpdates(true)
@@ -1056,7 +1049,7 @@ function mountShell(): void {
     else positionUpdateMenu()
   })
   shellObserver.observe(app.querySelector('.top')!)
-  shellObserver.observe(menu)
+  if (menu) shellObserver.observe(menu)
   fitShell()
   for (const menu of app.querySelectorAll<HTMLElement>('.action-menu')) {
     menu.onclick = event => {

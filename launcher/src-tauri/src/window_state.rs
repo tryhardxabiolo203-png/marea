@@ -259,7 +259,7 @@ fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
 fn preset_caption(preset: &str) -> Option<u32> {
     // palette.ts bg-elevated in Win32 COLORREF order (0x00BBGGRR).
     Some(match preset {
-        "ember" => 0x0010_1214,
+        "ember" => 0x001e_0d0f,
         "obsidian" => 0x0012_1212,
         "paper" => 0x00fc_fdfd,
         "vice" => 0x0021_0d14,
@@ -727,7 +727,7 @@ mod tests {
     #[test]
     fn every_palette_has_an_explicit_windows_caption() {
         for (preset, [r, g, b], dark) in [
-            ("ember", [0x14, 0x12, 0x10], true),
+            ("ember", [0x0f, 0x0d, 0x1e], true),
             ("obsidian", [0x12, 0x12, 0x12], true),
             ("paper", [0xfd, 0xfd, 0xfc], false),
             ("vice", [0x14, 0x0d, 0x21], true),

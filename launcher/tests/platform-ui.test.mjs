@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
@@ -20,7 +21,7 @@ const script = launcherScript(functions.map(n => n.getText().replace(/^export /,
 function fixture() {
   const calls = []
   const config = {
-    launch: {}, paths: { larpExe: '/install/vodka.exe', gameDir: '/game' },
+    launch: {}, paths: { larpExe: '/install/marea.exe', gameDir: '/game' },
     linux: { runner: 'proton', wine: '', pins: { frame_generation: 'off' } },
   }
   const platform = {
@@ -53,14 +54,16 @@ test('System opens the selected component or root by ID and never asks for a dir
   await s.openRuntimeFolder('dlss')
   await s.openRuntimeFolder('')
   assert.deepEqual(structuredClone(s.calls), [
-    ['open_runtime_folder', { larpExe: '/install/vodka.exe', id: 'dlss' }],
-    ['open_runtime_folder', { larpExe: '/install/vodka.exe', id: null }],
+    ['open_runtime_folder', { larpExe: '/install/marea.exe', id: 'dlss' }],
+    ['open_runtime_folder', { larpExe: '/install/marea.exe', id: null }],
   ])
 })
 
 test('manual releases exclude updater calls and Agility even with a stale catalog', async () => {
   const s = fixture()
-  assert.match(s.updateMenu(), /vodka-linux-x86_64\.tar\.gz[^]*data-link="releases"/)
+  assert.doesNotMatch(s.updateMenu(), /<button|data-link|VODKA/)
+  // The shell must start without the menu that manual mode leaves out.
+  assert.doesNotMatch(readFileSync(new URL('../src/shell.ts', import.meta.url), 'utf8'), /el\('update-menu'\)!/)
   assert.doesNotMatch(s.updateMenu(), /check-update|previous-versions/)
   await s.checkForUpdates(false)
   await s.checkForUpdates(true)

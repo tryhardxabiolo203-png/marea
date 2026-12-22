@@ -16,8 +16,8 @@ pub(super) fn panel(view: &SettingsView, theme: &Theme, scale: f32, opacity: u32
         info(&mut canvas, theme, view);
     }
     footer(&mut canvas, theme, view);
-    canvas.outline(PANEL, 10.0, 1.0, theme.line);
-    canvas.finish(10.0)
+    canvas.outline(PANEL, 16.0, 1.0, theme.line_strong);
+    canvas.finish(16.0)
 }
 
 fn text(c: &mut Canvas, x: f32, y: f32, s: &str, style: TextStyle, colour: Rgb) -> f32 {
@@ -33,7 +33,7 @@ fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
-            widgets::accent_slab(c, t, slab(rect));
+            widgets::accent_slab(c, t, rect);
             t.on_accent
         } else if view.hover == Some(Target::Tab(i)) {
             t.fg
@@ -54,9 +54,8 @@ fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 }
 
 fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
-    for y in [LEAD.y, LEAD.bottom() - 1.0] {
-        c.fill(rule(LEAD.x, y, LEAD.right()), t.line);
-    }
+    widgets::neon(c, t, rule(LEAD.x, LEAD.y, LEAD.right()));
+    c.fill(rule(LEAD.x, LEAD.bottom() - 1.0, LEAD.right()), t.line);
     let middle = LEAD.center().y;
     let mut width = LEAD.width;
     if let Some(fps) = view.fps.filter(|v| v.is_finite() && *v >= 0.0) {
@@ -66,7 +65,7 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         let unit_x = LEAD.right() - measure("FPS", unit);
         let digits = format!("{fps:.0}");
         let x = unit_x - 6.0 - measure(&digits, number);
-        c.text(Point::new(x, y), &digits, number, t.fg);
+        c.text(Point::new(x, y), &digits, number, t.ok);
         c.text(Point::new(unit_x, y), "FPS", unit, t.muted);
         width = x - EDGE - 16.0;
     }
@@ -124,7 +123,8 @@ fn list(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, setting: &Setting) {
     let selected = view.selected == i;
     if selected {
-        c.surface(rect, 8.0, t.surface);
+        c.surface(rect, 10.0, t.surface);
+        c.rounded(Rect::new(rect.x + 4.0, rect.y + 11.0, 3.0, rect.height - 22.0), 1.5, t.accent);
     }
     let y = rect.center().y;
     let control = control_rect(&setting.control, y);
@@ -179,8 +179,8 @@ fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, set
 }
 
 fn card(c: &mut Canvas, t: &Theme, rect: Rect) {
-    c.surface(rect, 10.0, t.panel);
-    c.outline(rect, 10.0, 1.0, t.line);
+    c.surface(rect, 14.0, t.panel);
+    c.outline(rect, 14.0, 1.0, t.line);
 }
 
 fn vram(c: &mut Canvas, t: &Theme, memory: &Vram) {
@@ -236,7 +236,7 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("VODKA {}", view.version), style, 240.0);
+    let version = fit(&format!("MAREA {}", view.version), style, 240.0);
     let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {

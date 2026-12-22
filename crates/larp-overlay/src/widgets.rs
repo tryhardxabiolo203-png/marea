@@ -3,6 +3,7 @@
 use crate::canvas::Canvas;
 use crate::geometry::{Point, Rect};
 use crate::text::{self, Face, TextStyle};
+use crate::mark;
 use crate::theme::{Rgb, Theme};
 use crate::{KeyHint, Vram};
 
@@ -18,56 +19,30 @@ fn centered(canvas: &mut Canvas, rect: Rect, label: &str, style: TextStyle, colo
     canvas.text(Point::new(x, y), &label, style, colour);
 }
 
-/// The VODKA mark, a rounded square `size` wide.
+/// The MAREA mark, `size` wide: pink crests over a cyan water line.
 pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
-    // Keep the two closed paths in the original SVG's coordinates.
-    enum Edge {
-        Line(i16, i16),
-        Quad(i16, i16, i16, i16),
-    }
-    use Edge::{Line, Quad};
-    const SQUARE: &[Edge] = &[
-        Line(588, 630), Quad(588, 545, 673, 545), Line(863, 545), Quad(948, 545, 948, 630),
-        Line(948, 823), Quad(948, 908, 863, 908), Line(673, 908), Quad(588, 908, 588, 823),
-    ];
-    const GLYPH: &[Edge] = &[
-        Line(622, 644), Quad(615, 621, 636, 621), Line(690, 621), Quad(708, 621, 715, 640),
-        Line(766, 780), Line(825, 655), Quad(852, 585, 916, 612), Quad(929, 619, 922, 632),
-        Quad(858, 618, 835, 671), Quad(882, 637, 907, 666), Quad(868, 655, 814, 716),
-        Quad(865, 681, 893, 696), Quad(853, 696, 798, 766), Quad(830, 734, 875, 732),
-        Line(818, 841), Quad(807, 861, 790, 861), Line(749, 861), Quad(721, 861, 708, 831),
-    ];
-    const STEPS: usize = 8;
     if !size.is_finite() || size <= 0.0 {
         return;
     }
-    // viewBox="588 545 360 363", centred in a square viewport.
-    let scale = size / 363.0;
-    let point = |x, y| Point::new(at.x + (f32::from(x) - 586.5) * scale, at.y + (f32::from(y) - 545.0) * scale);
-    let mut points = Vec::with_capacity(GLYPH.len() * STEPS);
-    for (path, colour) in [(SQUARE, theme.accent), (GLYPH, theme.on_accent)] {
-        points.clear();
-        let mut start = at;
-        for edge in path {
-            match *edge {
-                Line(x, y) => {
-                    start = point(x, y);
-                    points.push(start);
-                }
-                Quad(cx, cy, x, y) => {
-                    let control = point(cx, cy);
-                    let end = point(x, y);
-                    for i in 1..=STEPS {
-                        let t = i as f32 / STEPS as f32;
-                        let u = 1.0 - t;
-                        let quad = |a, b, c| u * u * a + 2.0 * u * t * b + t * t * c;
-                        points.push(Point::new(quad(start.x, control.x, end.x), quad(start.y, control.y, end.y)));
-                    }
-                    start = end;
-                }
-            }
-        }
+    let square = Rect::new(at.x, at.y, size, size);
+    canvas.rounded(square, size * 0.25, theme.surface);
+    canvas.outline(square, size * 0.25, BORDER, theme.line_strong);
+    for (shape, colour) in [(mark::CRESTS, theme.accent), (mark::WATER, theme.ok)] {
+        let points: Vec<_> = shape.iter()
+            .map(|&(x, y)| Point::new(at.x + x * size / 100.0, at.y + y * size / 100.0)).collect();
         canvas.polygon(&points, colour);
+    }
+}
+
+/// A line of light across a panel, from the second neon to the accent.
+pub fn neon(canvas: &mut Canvas, theme: &Theme, rect: Rect) {
+    const STEPS: usize = 48;
+    let edge = |i: usize| rect.x + rect.width * i as f32 / STEPS as f32;
+    for i in 0..STEPS {
+        // Whole pixels, so that neighbouring steps leave no seam.
+        let (left, right) = (canvas.snap(edge(i)), canvas.snap(edge(i + 1)));
+        let colour = theme.ok.mix(theme.accent, i as f32 / (STEPS - 1) as f32);
+        canvas.fill(Rect::new(left, rect.y, right - left, rect.height), colour);
     }
 }
 
@@ -139,12 +114,11 @@ pub fn key_hint_width(hint: &KeyHint) -> f32 {
     caps + text::measure(&text::fit(&hint.action, HINT_STYLE, ACTION_MAX), HINT_STYLE)
 }
 
-const SLAB_RADIUS: f32 = 5.0;
 const SLAB_HIGHLIGHT: f32 = 0.24;
 
-/// A leaning accent slab, the mark of what is chosen.
+/// An accent pill, the mark of what is chosen.
 pub fn accent_slab(canvas: &mut Canvas, theme: &Theme, rect: Rect) {
-    canvas.slab(rect, SLAB_RADIUS, theme.accent.mix(WHITE, SLAB_HIGHLIGHT), theme.accent);
+    canvas.shaded(rect, rect.height / 2.0, theme.accent.mix(WHITE, SLAB_HIGHLIGHT), theme.accent);
 }
 
 const STEP_ARROW: f32 = 34.0;
@@ -329,7 +303,7 @@ const METER_RADIUS: f32 = 2.5;
 pub fn meter(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32, accent: bool) {
     canvas.rounded(rect, METER_RADIUS, theme.line_strong);
     let filled = Rect { width: rect.width * unit(fraction), ..rect };
-    canvas.rounded(filled, METER_RADIUS, if accent { theme.accent } else { theme.fg });
+    canvas.rounded(filled, METER_RADIUS, if accent { theme.accent } else { theme.ok });
 }
 
 const SEGMENT_RADIUS: f32 = 3.0;
@@ -386,15 +360,16 @@ pub fn vram_bar(canvas: &mut Canvas, theme: &Theme, rect: Rect, vram: &Vram) {
     span(canvas, x.max(used), rect.right(), theme.line_strong);
     if limit > 0 {
         let marker = Rect::new(mark, rect.y - MARK_EXTRA, MARK_WIDTH, rect.height + 2.0 * MARK_EXTRA);
-        canvas.rounded(marker, MARK_RADIUS, theme.accent);
+        canvas.rounded(marker, MARK_RADIUS, theme.fg);
     }
 }
 
 /// The colour of segment `index` of `count`, for a legend beside the bar.
 pub fn segment_colour(theme: &Theme, index: usize, count: usize) -> Rgb {
-    const SHADES: [f32; 6] = [1.0, 0.78, 0.60, 0.46, 0.35, 0.26];
-    let i = index.min(count.saturating_sub(1)).min(SHADES.len() - 1);
-    theme.bg.mix(theme.fg, SHADES[i])
+    // From one neon to the other, a little dimmer at each step.
+    const LAST: usize = 5;
+    let step = index.min(count.saturating_sub(1)).min(LAST) as f32 / LAST as f32;
+    theme.bg.mix(theme.ok.mix(theme.accent, step), 1.0 - 0.35 * step)
 }
 
 #[cfg(test)]
@@ -446,9 +421,9 @@ mod tests {
             assert!(row[..10].iter().chain(&row[110..]).all(|&pixel| pixel == theme.panel.0));
         }
         let middle = &picture.pixels[10 * 120..];
-        assert_eq!(middle[20], theme.fg.0);
+        assert_eq!(middle[20], segment_colour(&theme, 0, 2).0);
         assert_eq!(middle[58], theme.panel.0);
-        assert_eq!(middle[60], theme.accent.0);
+        assert_eq!(middle[60], theme.fg.0);
         assert_eq!(middle[90], segment_colour(&theme, 1, 2).0);
     }
 
@@ -462,7 +437,7 @@ mod tests {
         let row = &picture.pixels[8 * 100..];
         assert_eq!(row[30], theme.warn.0);
         assert_eq!(row[49], theme.bg.0);
-        assert_eq!(row[51], theme.accent.0);
+        assert_eq!(row[51], theme.fg.0);
         assert_eq!(row[54], theme.bg.0);
         assert_eq!(row[79], theme.warn.0);
         assert_eq!(row[80], theme.line_strong.0);

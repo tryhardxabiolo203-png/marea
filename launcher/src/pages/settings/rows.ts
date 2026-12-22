@@ -141,7 +141,7 @@ export function renderSection(section: Section, filtering: boolean): string {
       return filtering ? '' : `<div class="version-view">
         <h2>${tx('Installed v{0}', state.boot.appVersion)}</h2>
         ${state.boot.platform?.updateMode === 'manual'
-          ? `<button class="btn" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>`
+          ? ''
           : `<button class="btn" data-action="check-update">${icons.refresh}${tx('Check for updates')}</button>
             <button class="btn" data-action="previous-versions">${icons.revert}${tx('Other versions')}</button>`}
       </div>`
