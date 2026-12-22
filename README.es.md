@@ -4,12 +4,12 @@
 
 ![Launcher de MAREA](docs/images/launcher.png)
 
-MAREA es una **versión modificada de [VODKA](https://git.gtahub.st/skuza/vodka) 0.8.1, de skuza**. La emulación y el rendimiento son los de VODKA. Esto es lo que cambia MAREA:
+MAREA es una versión modificada de un proyecto de código abierto ya existente, que aporta la emulación. Los autores originales están en [CREDITS.md](CREDITS.md). Esto es lo que cambia MAREA:
 
 - Nombre, icono y pantalla de inicio nuevos.
 - Launcher rediseñado: barra lateral, tarjetas y colores neón rosa y cian.
 - Menú de ajustes (**F10**) y panel de rendimiento (**F9**) rediseñados dentro del juego.
-- Sin actualizaciones automáticas, porque las de VODKA sustituirían a MAREA.
+- Sin actualizaciones automáticas: se actualiza desde este repositorio.
 - `build.ps1`, que lo compila y prepara todo con un solo comando.
 
 ![Paneles dentro del juego](docs/images/overlay.png)
@@ -82,8 +82,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 | `link.exe not found` | Instala las Visual Studio Build Tools del paso 1. |
 | Se queda sin memoria al compilar | Cierra otros programas o compila con `-Fast`. |
 
-Los ajustes, controles, mods y la solución de problemas están en el [README original de VODKA](docs/VODKA-README.md), en inglés.
+Los ajustes, controles, mods y la solución de problemas están en el [manual completo](docs/VODKA-README.md), en inglés.
 
 ## Licencia y créditos
 
-[GPL-3.0-or-later](LICENSE), igual que VODKA. Si compartes una compilación, comparte también su código. MAREA existe gracias a skuza y a mucha más gente: mira [CREDITS.md](CREDITS.md).
+[GPL-3.0-or-later](LICENSE). Si compartes una compilación, comparte también su código. MAREA existe gracias al trabajo de mucha gente: mira [CREDITS.md](CREDITS.md).
