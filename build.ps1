@@ -6,13 +6,15 @@ Compiles marea.exe, marea-launcher.exe and the replacement shaders, then puts
 together a folder that is ready to run. It contains no game files.
 .PARAMETER Fast
 Quicker link for test builds. The default build runs a little faster in game.
+.PARAMETER Installer
+Also makes dist\MAREA-Setup.exe. Needs NSIS (winget install -e --id NSIS.NSIS).
 .PARAMETER Check
 Only checks that the required tools are installed.
 .EXAMPLE
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 #>
 [CmdletBinding()]
-param([switch]$Fast, [switch]$Check)
+param([switch]$Fast, [switch]$Installer, [switch]$Check)
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
@@ -31,6 +33,12 @@ function Find-Dxc {
         Sort-Object { [version]$_.Name } | Select-Object -Last 1 | ForEach-Object { "$($_.FullName)\x64\dxc.exe" }
 }
 
+function Find-Makensis {
+    if ($env:MAKENSIS) { return Find-App $env:MAKENSIS }
+    $found = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ }
+    if ($found) { @($found)[0] } else { Find-App 'makensis' }
+}
+
 function Test-BuildTools {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path $vswhere)) { return $false }
@@ -47,6 +55,7 @@ function Invoke-Step([string]$title, [string]$directory, [scriptblock]$command) 
 }
 
 $dxc = Find-Dxc
+$makensis = if ($Installer) { Find-Makensis }
 $missing = @(
     if (-not (Find-App 'git')) { 'Git:  winget install -e --id Git.Git' }
     if (-not (Find-App 'cargo')) { 'Rust:  winget install -e --id Rustlang.Rustup' }
@@ -54,6 +63,7 @@ $missing = @(
     if (-not (Find-App 'pnpm')) { 'pnpm:  winget install -e --id pnpm.pnpm' }
     if (-not (Test-BuildTools)) { 'Visual Studio Build Tools (C++):  winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"' }
     if (-not $dxc) { 'Windows SDK (dxc.exe):  winget install -e --id Microsoft.WindowsSDK.10.0.26100' }
+    if ($Installer -and -not $makensis) { 'NSIS:  winget install -e --id NSIS.NSIS' }
 )
 if ($missing) {
     Write-Host 'Missing tools. Install them, open a new PowerShell window and try again:' -ForegroundColor Yellow
@@ -70,10 +80,15 @@ if ($running) { throw 'MAREA is open. Close it and try again.' }
 # Both programs carry the same ID: the launcher warns about a core from another build.
 $commit = & git -C $repo rev-parse --short=12 HEAD 2>$null
 if ($LASTEXITCODE -ne 0 -or -not $commit) { throw 'Get the source with git clone, not as a ZIP.' }
+# Keep the folders of whoever builds this out of the programs.
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$private = @("--remap-path-prefix=$repo=marea", "--remap-path-prefix=$cargoHome=cargo", '-Clink-arg=/PDBALTPATH:%_PDB%')
+$separator = [string][char]31
 $changed = @{
     VODKA_BUILD_ID = "$commit-$((Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss'))"
     DXC = $dxc
-    RUSTFLAGS = '-C target-cpu=x86-64-v3'
+    RUSTFLAGS = $null
+    CARGO_ENCODED_RUSTFLAGS = (@('-Ctarget-cpu=x86-64-v3') + $private) -join $separator
     CARGO_TARGET_DIR = $null
     MAREA_SHADER_PACK = $null
     CI = 'true'
@@ -114,7 +129,7 @@ try {
     }
     $env:MAREA_SHADER_PACK = [BitConverter]::ToString($sha.ComputeHash($pack.ToArray())).Replace('-', '').ToLowerInvariant()
 
-    $env:RUSTFLAGS = $null
+    $env:CARGO_ENCODED_RUSTFLAGS = $private -join $separator
     Invoke-Step 'Launcher' (Join-Path $launcher 'src-tauri') { cargo build --release --locked --target-dir (Join-Path $repo 'target\launcher') }
 } finally {
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }
@@ -169,4 +184,25 @@ public static class MareaIcon {
 
 & "$dist\marea.exe" shader-key | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'marea.exe was built but does not start.' }
+
+if ($Installer) {
+    Write-Host "`n==> Installer" -ForegroundColor Cyan
+    # Packs only the files listed here: dist\MAREA may hold saves and settings by now.
+    $stage = Join-Path $repo 'target\installer'
+    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    $packed = @($files.Keys) + @($names | ForEach-Object { 'shader-replace\' + $_.Replace('/', '\') })
+    $delete = foreach ($name in $packed) {
+        $target = Join-Path "$stage\files" $name
+        New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $dist $name) $target
+        'Delete "$INSTDIR\' + $name + '"'
+    }
+    @($delete) + 'RMDir "$INSTDIR\shader-replace\nvidia-od"' | Set-Content -Encoding ascii "$stage\uninstall.nsh"
+    $version = (Get-Content -Raw (Join-Path $launcher 'src-tauri\tauri.conf.json') | ConvertFrom-Json).version
+    $setup = Join-Path $repo 'dist\MAREA-Setup.exe'
+    Invoke-Step 'Pack the installer' $repo {
+        & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DPAYLOAD=$stage\files" "/DICON=$launcher\src-tauri\icons\icon.ico" "/DOUTFILE=$setup" "/DUNINSTALL_FILES=$stage\uninstall.nsh" 'scripts\marea-setup.nsi'
+    }
+    Write-Host "Installer: $setup"
+}
 Write-Host "`nDone. Open $dist\marea-launcher.exe" -ForegroundColor Green

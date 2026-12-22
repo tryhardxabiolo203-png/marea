@@ -16,13 +16,19 @@ MAREA es una versión modificada de un proyecto de código abierto ya existente,
 
 *Los paneles del juego, con datos de ejemplo.*
 
-**Aquí no hay archivos del juego ni programas ya compilados.** Necesitas tu propia copia del juego, y MAREA lo compilas tú con estos pasos. MAREA no tiene relación con los creadores del juego.
+**Aquí no hay archivos del juego.** Necesitas tu propia copia. MAREA no tiene relación con los creadores del juego.
+
+## Descargar
+
+Descarga `MAREA-Setup.exe` desde [Lanzamientos](https://github.com/tryhardxabiolo203-png/marea/releases/latest) y ábrelo. Después elige la carpeta de tu juego en MAREA y, si quieres, importa una partida. No necesitas el código ni los pasos de compilación de abajo.
+
+El instalador no está firmado, así que Windows puede mostrar un aviso. Si prefieres no fiarte de él, compila MAREA tú mismo.
 
 ## Qué necesitas
 
 - Windows 10 u 11 de 64 bits y un procesador con AVX2.
 - NVIDIA RTX, o AMD Radeon RX 6000 o posterior (experimental), con 8 GB de VRAM o más.
-- Unos 20 GB libres en el disco para las herramientas y la compilación.
+- Para compilarlo: unos 20 GB libres en el disco para las herramientas y la compilación.
 
 ## Cómo compilarlo
 

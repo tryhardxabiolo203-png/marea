@@ -151,7 +151,7 @@ class Release(Offline):
         icon = REPO / "launcher/src-tauri/icons/icon.ico"
         native([nsis, "/V2", "/DVERSION=0.7.8", f"/DPAYLOAD={dist / 'vodka-win64'}",
                 f"/DICON={icon}", f"/DOUTFILE={dist / SETUP}", f"/DUNINSTALL_FILES={inc}",
-                SCRIPTS / "vodka-setup.nsi"], cwd=dist)
+                SCRIPTS / "marea-setup.nsi"], cwd=dist)
         pack(dist)
         installer(dist, inspect_package(archive, f.REV, "0.7.8", True))
         (dist / "vodka-win64/LICENSE").write_text("rebuilt")

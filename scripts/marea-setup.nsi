@@ -1,9 +1,9 @@
-; VODKA per-user Windows installer (NSIS 3.x / MUI2)
-; Built by scripts\build-release.ps1 with:
-;   /DVERSION=x.y.z /DPAYLOAD=<staged-vodka-win64-dir> /DICON=<icon.ico> /DOUTFILE=<VODKA-Setup.exe>
+﻿; MAREA per-user Windows installer (NSIS 3.x / MUI2), adapted from VODKA's.
+; Built by build.ps1 -Installer and scripts\build-release.ps1 with:
+;   /DVERSION=x.y.z /DPAYLOAD=<staged folder> /DICON=<icon.ico> /DOUTFILE=<setup.exe>
+;   /DUNINSTALL_FILES=<list of Delete commands>
 ;
-; Installs into %LOCALAPPDATA%\VODKA (no admin / UAC required) so VODKA's
-; built-in self-updater can update marea-launcher.exe and marea.exe in place.
+; Installs into %LOCALAPPDATA%\MAREA, so it needs no administrator rights.
 
 Unicode True
 
@@ -22,8 +22,8 @@ Unicode True
   !error "OUTFILE must be defined (/DOUTFILE=path)"
 !endif
 
-!define APP_NAME "VODKA"
-!define PUBLISHER "skuza-oss"
+!define APP_NAME "MAREA"
+!define PUBLISHER "MAREA"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 !define APP_KEY "Software\${APP_NAME}"
 
@@ -40,10 +40,10 @@ ShowUnInstDetails show
 !define MUI_ABORTWARNING
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!define MUI_WELCOMEPAGE_TITLE "Install ${APP_NAME} ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "This wizard installs ${APP_NAME} and its launcher into your user folder (no administrator rights needed).$\r$\n$\r$\nAfter installation, launch ${APP_NAME} from your Desktop or Start Menu shortcut to set up your files and start playing."
+!define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\marea-launcher.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME}"
+!define MUI_FINISHPAGE_RUN_TEXT "$(LaunchText)"
 !define MUI_FINISHPAGE_NOAUTOCLOSE
 
 !insertmacro MUI_PAGE_WELCOME
@@ -56,6 +56,14 @@ ShowUnInstDetails show
 !insertmacro MUI_UNPAGE_FINISH
 
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Spanish"
+
+LangString WelcomeTitle ${LANG_ENGLISH} "Install ${APP_NAME} ${VERSION}"
+LangString WelcomeTitle ${LANG_SPANISH} "Instalar ${APP_NAME} ${VERSION}"
+LangString WelcomeText ${LANG_ENGLISH} "This installs ${APP_NAME} in your user folder. It needs no administrator rights.$\r$\n$\r$\nIt includes no game files. When ${APP_NAME} opens, choose the folder of your own copy of the game. You can also import a save."
+LangString WelcomeText ${LANG_SPANISH} "Esto instala ${APP_NAME} en tu carpeta de usuario. No necesita permisos de administrador.$\r$\n$\r$\nNo incluye archivos del juego. Al abrir ${APP_NAME}, elige la carpeta de tu propia copia del juego. También puedes importar una partida guardada."
+LangString LaunchText ${LANG_ENGLISH} "Open ${APP_NAME}"
+LangString LaunchText ${LANG_SPANISH} "Abrir ${APP_NAME}"
 
 Section "Install" SecInstall
   SetOutPath "$INSTDIR"
@@ -100,7 +108,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${APP_NAME}\Uninstall ${APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${APP_NAME}"
 
-  ; Remove only files/folders installed by VODKA (preserve user files if any)
+  ; Remove only files/folders installed by MAREA (preserve user files if any)
   !include "${UNINSTALL_FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR\shader-replace"
