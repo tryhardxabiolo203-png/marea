@@ -46,7 +46,7 @@ try {
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $packager))
     # Keep the native probe distinct from the game in process listings.
     $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\build-release.ps1'))
-    [IO.File]::WriteAllText($packager, $source.Replace('\release\vodka.exe', '\release\ManifestFixture.exe'))
+    [IO.File]::WriteAllText($packager, $source.Replace('\release\marea.exe', '\release\ManifestFixture.exe'))
     foreach ($file in @('LICENSE', 'README.md', 'scripts/get-runtimes.ps1', 'crates/larp-ultrawide/CREDITS.txt',
         'crates/larp-gpu/d3d12ma/LICENSE.txt', 'crates/larp-gpu/d3d12ma/NOTICES.txt')) {
         Set-FixtureFile $file 'fixture'
@@ -111,7 +111,7 @@ try {
                 $fileHasher.Dispose()
             }
         }
-        Set-FixtureFile 'launcher/src-tauri/src/pcsetup.rs' "const SHADER_PACK_SHA256: &str = `"$hash`";`n"
+        Set-FixtureFile 'launcher/src-tauri/src/pcsetup.rs' "const PUBLISHED_SHADER_PACK_SHA256: &str = `"$hash`";`n"
     }
     Set-FixtureShaderPackHash ''
     $id = 'VODKA-BUILD-ID:aaaaaaaaaaaa-20260101000000;'

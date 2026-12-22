@@ -106,7 +106,8 @@ import './theme.css'
 import './style.css'
 import './shell.css'
 import './redesign.css'
-import './brand-dawn.css'
+import './marea.css'
+import './splash.css'
 import { showRow, stepRow } from './pages/settings/selector'
 
 function wireEvents(): void {
@@ -553,7 +554,7 @@ function handleProcessStatus(payload: DiagnosticStatus): void {
 }
 
 async function main(): Promise<void> {
-  // Start Dawn splash as soon as the window paints while bootstrap runs underneath.
+  // Start the splash as soon as the window paints while bootstrap runs underneath.
   startBootSplash()
   // Quick play can already be running or finishing as the UI opens.
   const deliverStartupStatus = await listenForProcessStatus(handleProcessStatus)

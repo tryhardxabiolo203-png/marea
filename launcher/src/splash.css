@@ -1,0 +1,21 @@
+/* MAREA startup splash: the mark lights up while the launcher initializes. */
+.boot-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash.is-leaving { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boot-splash.is-playing .splash-glyph { animation: splash-rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .boot-splash.is-playing .boot-splash-word { animation: splash-word 300ms 140ms ease-out backwards; }
+  @keyframes splash-rise {
+    from { opacity: 0; clip-path: inset(100% 0 0 0); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+  @keyframes splash-word {
+    from { opacity: 0; letter-spacing: 0.5em; }
+    to { opacity: 1; }
+  }
+}

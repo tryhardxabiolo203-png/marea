@@ -12,7 +12,7 @@ impl Layout<'_> {
                 Block::Header(version) => {
                     widgets::logo(&mut canvas, t, Point::new(r.x, r.y), ROW);
                     let brand = TextStyle::new(Face::ItalicBlack, 15.0);
-                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "VODKA", brand, t.fg);
+                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "MAREA", brand, t.fg);
                     let version = fit(version, VALUE, r.right() - end - 10.0);
                     right(&mut canvas, r.right(), y, &version, VALUE, t.muted);
                 }
@@ -51,8 +51,9 @@ impl Layout<'_> {
                 Block::Divider => canvas.fill(r, t.line),
             }
         }
-        canvas.outline(Rect::new(0.0, 0.0, self.size.width, self.size.height), 10.0, 1.0, t.line);
-        canvas.finish(10.0)
+        widgets::neon(&mut canvas, t, Rect::new(0.0, 0.0, self.size.width, 3.0));
+        canvas.outline(Rect::new(0.0, 0.0, self.size.width, self.size.height), 14.0, 1.0, t.line_strong);
+        canvas.finish(14.0)
     }
 }
 
@@ -79,7 +80,7 @@ fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
     let displayed = digits(displayed);
     let mut style = TextStyle::new(Face::ItalicBlack, 50.0);
     style.size *= (available / measure(&displayed, style)).min(1.0);
-    let x = left(c, r.x, r.center().y - 0.5, &displayed, style, t.fg) + 8.0;
+    let x = left(c, r.x, r.center().y - 0.5, &displayed, style, t.ok) + 8.0;
     if let Some(value) = real {
         left(c, x, r.y + 8.5, "FPS", units, t.muted);
         // Both runs share the baseline of the lower line in the mock.
@@ -134,7 +135,7 @@ fn trio(c: &mut Canvas, t: &Theme, r: Rect, lows: Lows) {
     for ((label, value), width) in labels.into_iter().zip(figures).zip(widths) {
         left(c, x, r.y + ROW / 2.0, label, LABEL, t.muted);
         let value = fit(&value, style, (r.right() - x).min(width + gap - 4.0));
-        left(c, x, r.bottom() - ROW / 2.0, &value, style, t.fg);
+        left(c, x, r.bottom() - ROW / 2.0, &value, style, t.accent);
         x += width + gap;
     }
 }

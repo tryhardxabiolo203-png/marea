@@ -188,10 +188,6 @@ pub(super) fn label(setting: &Setting, control: Rect) -> Label {
 
 pub(super) const DOT_RADIUS: f32 = 3.5;
 
-pub(super) fn slab(tab: Rect) -> Rect {
-    Rect { x: tab.x + 3.0, width: (tab.width - 6.0).max(0.0), ..tab }
-}
-
 pub(super) fn rule(x: f32, y: f32, right: f32) -> Rect {
     Rect::new(x, y, right - x, 1.0)
 }

@@ -340,7 +340,7 @@ pub(crate) fn card_free_mb() -> [Option<u64>; 3] {
     CARD_KINDS.map(|kind| POOLS[kind as usize].try_lock().ok().map(|p| free_mb(&p.heaps)))
 }
 
-// Adapted from iPixzl/larp's upload burst handling. Keep VODKA's
+// Adapted from iPixzl/larp's upload burst handling. Keep MAREA's
 // independent heap kinds, variable sizes and card pressure policy.
 static GROWTH: [Mutex<()>; KINDS] = [const { Mutex::new(()) }; KINDS];
 // Foreground uploads and the speculative worker share one bounded gate.

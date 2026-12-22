@@ -582,8 +582,8 @@ mod tests {
         let root = &dir.0;
         fs::create_dir_all(root.join("shader-replace/nvidia-od")).unwrap();
         for name in [
-            "vodka.exe",
-            "vodka-launcher.exe",
+            "marea.exe",
+            "marea-launcher.exe",
             "shader-replace/a.dxil",
             "shader-replace/nvidia-od/b.dxil",
             "data-\u{1f4c1}.bin",
@@ -601,9 +601,9 @@ mod tests {
         assert_eq!(inventory::verify(root, json).unwrap(), expected);
         for bad in [
             json.replace(expected, &"0".repeat(64)),
-            json.replace("vodka.exe", "../vodka.exe"),
-            json.replace("vodka.exe", "NUL.exe"),
-            json.replace("vodka.exe", "vodka.exe:alt"),
+            json.replace("marea.exe", "../marea.exe"),
+            json.replace("marea.exe", "NUL.exe"),
+            json.replace("marea.exe", "marea.exe:alt"),
             json.replacen("\"role\"", "\"path\"", 1),
             format!("{json}0"),
         ] {
